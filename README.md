@@ -17,7 +17,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9-7F52FF?logo=kotlin&logoColor=white)
 ![ML Kit](https://img.shields.io/badge/Google-ML%20Kit-4285F4?logo=google&logoColor=white)
 ![Offline](https://img.shields.io/badge/Translate-On--device-success)
-[![Build APK](https://github.com/KenBot123/FloatingTranslator/actions/workflows/build.yml/badge.svg)](https://github.com/KenBot123/FloatingTranslator/actions)
+[![Build APK](https://github.com/kenzzxdoffc/FloatingTranslator/actions/workflows/build.yml/badge.svg)](https://github.com/kenzzxdoffc/FloatingTranslator/actions)
 
 </div>
 
