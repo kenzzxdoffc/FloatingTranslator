@@ -302,6 +302,19 @@ Indonesia, English, Mandarin, Japanese, Korean, Spanish, French, German, Portugu
 
 ---
 
+<a name="contact"></a>
+## 📬 Contact / Kontak
+
+**🇬🇧** Found a bug, have an idea, or just want to say hi? Feel free to reach out. I read every message and reply as soon as I can.
+
+**🇮🇩** Menemukan bug, punya ide, atau sekadar ingin menyapa? Silakan hubungi saya. Setiap pesan akan saya baca dan balas secepatnya.
+
+📧 **Email:** [kenzzxd@knzz.biz.id](mailto:kenzzxd@knzz.biz.id)
+
+> 💡 Tip: for bug reports, please include your phone model, Android version, and what you were doing when the problem happened. / Untuk laporan bug, sertakan tipe HP, versi Android, dan apa yang sedang Anda lakukan saat masalah terjadi.
+
+---
+
 <a name="license"></a>
 ## 📄 License / Lisensi
 
