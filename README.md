@@ -274,10 +274,10 @@ Indonesia, English, Mandarin, Japanese, Korean, Spanish, French, German, Portugu
 <a name="faq"></a>
 ## ❓ FAQ
 
-**Gratis? / Is it free?**
-Ya. / Yes.
+**Q : Gratis? / Is it free?**
+**A :** Ya. / Yes.
 
-**Bisa offline? / Does it work offline?**
+**Q : Bisa offline? / Does it work offline?**
 Bisa, setelah model bahasa diunduh sekali. / Yes, after the language model is downloaded once.
 
 **Kenapa butuh izin "rekam layar"? / Why "screen recording" permission?**
