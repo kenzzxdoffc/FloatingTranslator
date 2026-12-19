@@ -303,9 +303,9 @@ Taruh GIF di `assets/demo.gif`, lalu ubah `assets/demo.svg` jadi `assets/demo.gi
 <a name="license"></a>
 ## 📄 License / Lisensi
 
-**🇮🇩** Tambahkan lisensi pilihan Anda (misalnya [MIT](https://choosealicense.com/licenses/mit/)) dengan membuat file `LICENSE`.
+**🇮🇩** Proyek ini dilisensikan di bawah **Lisensi MIT**. Lihat file [LICENSE](LICENSE) untuk detailnya.
 
-**🇬🇧** Add a license of your choice (for example [MIT](https://choosealicense.com/licenses/mit/)) by creating a `LICENSE` file.
+**🇬🇧** This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) file for details.
 
 ---
 
