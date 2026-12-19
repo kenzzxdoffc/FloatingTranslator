@@ -278,25 +278,17 @@ Indonesia, English, Mandarin, Japanese, Korean, Spanish, French, German, Portugu
 
 **A:** Yes. / Ya.
 
----
-
 **Q2. Does it work offline? / Apakah bisa dipakai offline?**
 
 **A:** Yes, after the language model for your language pair has been downloaded once. / Bisa, setelah model bahasa untuk pasangan bahasa Anda diunduh sekali.
-
----
 
 **Q3. Why does it need the "screen recording" permission? / Kenapa butuh izin "rekam layar"?**
 
 **A:** Android requires it to read what's on the screen. It's only used for the captures you trigger. / Android mewajibkannya untuk membaca isi layar. Izin ini hanya dipakai untuk tangkapan yang Anda picu.
 
----
-
 **Q4. Can it translate automatically while I play? / Bisa menerjemahkan otomatis saat bermain?**
 
 **A:** Not yet. Translation currently runs on each tap. / Belum. Saat ini terjemahan berjalan setiap kali tombol diketuk.
-
----
 
 **Q5. How do I replace the demo animation with a real recording? / Bagaimana cara mengganti animasi demo dengan rekaman asli?**
 
