@@ -305,9 +305,9 @@ Indonesia, English, Mandarin, Japanese, Korean, Spanish, French, German, Portugu
 <a name="contact"></a>
 ## 📬 Contact / Kontak
 
-**🇬🇧** Found a bug, have an idea, or just want to say hi? Feel free to reach out. I read every message and reply as soon as I can.
-
 **🇮🇩** Menemukan bug, punya ide, atau sekadar ingin menyapa? Silakan hubungi saya. Setiap pesan akan saya baca dan balas secepatnya.
+
+**🇬🇧** Found a bug, have an idea, or just want to say hi? Feel free to reach out. I read every message and reply as soon as I can.
 
 📧 **Email:** [kenzzxd@knzz.biz.id](mailto:kenzzxd@knzz.biz.id)
 
