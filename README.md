@@ -1,0 +1,2 @@
+# FloatingTranslator
+Floating Translator APP
