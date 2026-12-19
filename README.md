@@ -7,7 +7,7 @@
 
 <br>
 
-<img src="assets/demo.svg" alt="Demo" width="260">
+<img src="assets/demo.sv" alt="Demo" width="260">
 
 <br><br>
 
