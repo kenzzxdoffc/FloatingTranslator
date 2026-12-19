@@ -17,7 +17,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-1.9-7F52FF?logo=kotlin&logoColor=white)
 ![ML Kit](https://img.shields.io/badge/Google-ML%20Kit-4285F4?logo=google&logoColor=white)
 ![Offline](https://img.shields.io/badge/Translate-On--device-success)
-[![Build APK](https://github.com/YOUR_USERNAME/FloatingTranslator/actions/workflows/build.yml/badge.svg)](https://github.com/YOUR_USERNAME/FloatingTranslator/actions)
+[![Build APK](https://github.com/KenBot123/FloatingTranslator/actions/workflows/build.yml/badge.svg)](https://github.com/KenBot123/FloatingTranslator/actions)
 
 </div>
 
@@ -311,6 +311,6 @@ Taruh GIF di `assets/demo.gif`, lalu ubah `assets/demo.svg` jadi `assets/demo.gi
 
 <div align="center">
 
-Made with ❤️ by **YOUR_NAME** · Dibuat dengan ❤️ oleh **NAMA_ANDA**
+Made with ❤️ by **KenzzXD** · Dibuat dengan ❤️ oleh **KenzzXD**
 
 </div>
