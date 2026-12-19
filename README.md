@@ -42,7 +42,8 @@
 | 13 | [Privacy / Privasi](#privacy) | Data Anda / Your data |
 | 14 | [FAQ](#faq) | Pertanyaan umum / Common questions |
 | 15 | [Contributing / Kontribusi](#contributing) | Cara membantu / How to help |
-| 16 | [License / Lisensi](#license) | Ketentuan / Terms |
+| 16 | [Contact / Kontak](#contact) | Hubungi saya / Get in touch |
+| 17 | [License / Lisensi](#license) | Ketentuan / Terms |
 
 ---
 
