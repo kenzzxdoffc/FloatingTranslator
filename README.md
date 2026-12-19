@@ -283,11 +283,8 @@ Bisa, setelah model bahasa diunduh sekali. / Yes, after the language model is do
 **Kenapa butuh izin "rekam layar"? / Why "screen recording" permission?**
 Android mewajibkannya untuk membaca isi layar. Hanya dipakai untuk tangkapan yang Anda picu. / Android requires it to read the screen. It's only used for captures you trigger.
 
-**Bisa terjemah otomatis saat main? / Can it translate automatically while playing?**
-Belum, saat ini per ketukan. / Not yet, currently per tap.
-
-**Cara mengganti gambar demo dengan rekaman asli? / How to replace the demo with a real recording?**
-Taruh GIF di `assets/demo.gif`, lalu ubah `assets/demo.svg` jadi `assets/demo.gif` di README ini. / Put your GIF at `assets/demo.gif`, then change `assets/demo.svg` to `assets/demo.gif` in this README.
+**Q :** **Bisa terjemah otomatis saat main? / Can it translate automatically while playing?**
+**A :** Belum, saat ini per ketukan. / Not yet, currently per tap.
 
 ---
 
