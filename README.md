@@ -283,7 +283,7 @@ Bisa, setelah model bahasa diunduh sekali. / Yes, after the language model is do
 **Kenapa butuh izin "rekam layar"? / Why "screen recording" permission?**
 Android mewajibkannya untuk membaca isi layar. Hanya dipakai untuk tangkapan yang Anda picu. / Android requires it to read the screen. It's only used for captures you trigger.
 
-**Q :** **Bisa terjemah otomatis saat main? / Can it translate automatically while playing?**
+**Q :** **Bisa terjemah otomatis saat main? / Can it translate automatically while playing?** 
 **A :** Belum, saat ini per ketukan. / Not yet, currently per tap.
 
 ---
