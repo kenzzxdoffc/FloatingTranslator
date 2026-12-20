@@ -11,19 +11,34 @@ android {
         applicationId = "com.example.floatingtranslator"
         minSdk = 24
         targetSdk = 34
-        // Diisi otomatis oleh GitHub Actions saat rilis (lihat build.yml)
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
         versionName = (project.findProperty("versionName") as String?) ?: "1.0"
+
+        // Hanya arsitektur ARM untuk HP (hampir semua HP modern)
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
-    // Keystore tetap: semua APK rilis memakai tanda tangan yang sama,
-    // jadi pengguna bisa update tanpa uninstall.
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            // Tetap pakai keystore yang sama supaya bisa update tanpa uninstall
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -39,12 +54,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
-    // OCR on-device (Latin, Mandarin, Jepang, Korea)
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
 
-    // Terjemahan on-device
     implementation("com.google.mlkit:translate:17.0.3")
 }
