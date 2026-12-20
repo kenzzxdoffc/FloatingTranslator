@@ -35,12 +35,12 @@ jobs:
 
       - name: Build APK
         run: >
-          gradle assembleDebug --no-daemon
+          gradle assembleRelease --no-daemon
           -PversionName=${{ steps.ver.outputs.name }}
           -PversionCode=${{ github.run_number }}
 
       - name: Ganti nama APK
-        run: mv app/build/outputs/apk/debug/app-debug.apk "FloatingTranslator-v${{ steps.ver.outputs.name }}.apk"
+        run: mv app/build/outputs/apk/release/app-release.apk "FloatingTranslator-v${{ steps.ver.outputs.name }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
