@@ -11,8 +11,20 @@ android {
         applicationId = "com.example.floatingtranslator"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // Diisi otomatis oleh GitHub Actions saat rilis (lihat build.yml)
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "1.0"
+    }
+
+    // Keystore tetap: semua APK rilis memakai tanda tangan yang sama,
+    // jadi pengguna bisa update tanpa uninstall.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
     }
 
     compileOptions {
