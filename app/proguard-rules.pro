@@ -1,0 +1,1 @@
+# Aturan tambahan jika nanti ada error setelah R8 aktif
