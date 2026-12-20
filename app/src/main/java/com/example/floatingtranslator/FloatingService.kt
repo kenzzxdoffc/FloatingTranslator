@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
@@ -26,16 +27,18 @@ import android.os.IBinder
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.util.TypedValue
+import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.google.mlkit.nl.translate.TranslateLanguage
-import com.google.mlkit.nl.translate.Translation
-import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.Translator
+import com.google.mlkit.nl.translate.TranslatorOptions
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
@@ -46,8 +49,14 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlin.math.abs
 import kotlin.math.max
@@ -65,15 +74,26 @@ class FloatingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    // Screen capture
     private var projection: MediaProjection? = null
     private var reader: ImageReader? = null
     private var display: VirtualDisplay? = null
     private var latest: Image? = null
+    private var capW = 0
+    private var capH = 0
 
+    // UI
     private var bubble: TextView? = null
     private var bubbleLp: WindowManager.LayoutParams? = null
     private var overlay: FrameLayout? = null
     private var busy = false
+
+    // Cache supaya tidak memuat ulang model tiap ketukan (lebih cepat)
+    private val recognizers = HashMap<Script, TextRecognizer>()
+    private var translator: Translator? = null
+    private var translatorKey: String? = null
+    private var translatorReady = false
+    private val translatorLock = Mutex()
 
     private fun Int.dp() = (this * resources.displayMetrics.density).toInt()
     private fun toast(t: String) = Toast.makeText(this, t, Toast.LENGTH_SHORT).show()
@@ -107,6 +127,7 @@ class FloatingService : Service() {
 
         setupCapture()
         showBubble()
+        prewarm()
         return START_NOT_STICKY
     }
 
@@ -139,19 +160,16 @@ class FloatingService : Service() {
     }
 
     // ---------- Screen capture ----------
-    private fun setupCapture() {
-        val w: Int
-        val h: Int
-        if (Build.VERSION.SDK_INT >= 30) {
-            val b = wm.currentWindowMetrics.bounds
-            w = b.width(); h = b.height()
-        } else {
-            val dm = DisplayMetrics()
-            @Suppress("DEPRECATION") wm.defaultDisplay.getRealMetrics(dm)
-            w = dm.widthPixels; h = dm.heightPixels
-        }
-        val dpi = resources.displayMetrics.densityDpi
+    /** Ukuran layar nyata saat ini (ikut berubah saat portrait <-> landscape). */
+    private fun realSize(): Pair<Int, Int> {
+        val dm = DisplayMetrics()
+        val d = (getSystemService(Context.DISPLAY_SERVICE) as DisplayManager)
+            .getDisplay(Display.DEFAULT_DISPLAY)
+        @Suppress("DEPRECATION") d.getRealMetrics(dm)
+        return dm.widthPixels to dm.heightPixels
+    }
 
+    private fun newReader(w: Int, h: Int): ImageReader {
         val r = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 3)
         r.setOnImageAvailableListener({ rd ->
             val img = try { rd.acquireLatestImage() } catch (e: Exception) { null }
@@ -160,22 +178,59 @@ class FloatingService : Service() {
                 latest = img
             }
         }, handler)
+        return r
+    }
+
+    private fun setupCapture() {
+        val (w, h) = realSize()
+        capW = w; capH = h
+        val r = newReader(w, h)
         reader = r
         display = projection?.createVirtualDisplay(
-            "translator-cap", w, h, dpi,
+            "translator-cap", w, h, resources.displayMetrics.densityDpi,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             r.surface, null, handler
         )
     }
 
+    /**
+     * Perbaikan landscape: jika orientasi layar berubah, ukuran VirtualDisplay
+     * ikut disesuaikan. Tanpa ini hasil tangkapan tetap berukuran portrait
+     * sehingga gepeng/kecil dan OCR tidak bisa membaca teks.
+     * @return true jika ukuran berubah
+     */
+    private fun ensureCaptureSize(): Boolean {
+        val (w, h) = realSize()
+        if (w == capW && h == capH) return false
+
+        latest?.close()
+        latest = null
+        val old = reader
+        val r = newReader(w, h)
+        reader = r
+        display?.resize(w, h, resources.displayMetrics.densityDpi)
+        display?.setSurface(r.surface)
+        old?.close()
+        capW = w; capH = h
+        return true
+    }
+
     private fun imageToBitmap(img: Image): Bitmap {
         val p = img.planes[0]
-        val pixelStride = p.pixelStride
-        val rowStride = p.rowStride
-        val rowWidth = rowStride / pixelStride
+        val rowWidth = p.rowStride / p.pixelStride
         val bmp = Bitmap.createBitmap(rowWidth, img.height, Bitmap.Config.ARGB_8888)
         bmp.copyPixelsFromBuffer(p.buffer)
         return if (rowWidth != img.width) Bitmap.createBitmap(bmp, 0, 0, img.width, img.height) else bmp
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        handler.postDelayed({
+            if (bubble == null) return@postDelayed
+            clearOverlay()
+            ensureCaptureSize()
+            clampBubble()
+        }, 300)
     }
 
     // ---------- Floating bubble ----------
@@ -199,7 +254,7 @@ class FloatingService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 16.dp(); y = 200.dp()
+            x = 16.dp(); y = 120.dp()
         }
 
         var startX = 0; var startY = 0
@@ -234,6 +289,16 @@ class FloatingService : Service() {
         bubbleLp = lp
     }
 
+    /** Setelah rotasi, pastikan tombol tidak keluar dari layar. */
+    private fun clampBubble() {
+        val b = bubble ?: return
+        val lp = bubbleLp ?: return
+        val (w, h) = realSize()
+        lp.x = lp.x.coerceIn(0, max(0, w - lp.width))
+        lp.y = lp.y.coerceIn(0, max(0, h - lp.height))
+        try { wm.updateViewLayout(b, lp) } catch (_: Exception) {}
+    }
+
     private fun bringBubbleToFront() {
         val b = bubble ?: return
         val lp = bubbleLp ?: return
@@ -252,73 +317,110 @@ class FloatingService : Service() {
         if (busy) return
         busy = true
         clearOverlay()
-        bubble?.visibility = android.view.View.INVISIBLE   // supaya tombol tidak ikut terbaca OCR
 
-        handler.postDelayed({
-            val img = latest
-            if (img == null) {
-                bubble?.visibility = android.view.View.VISIBLE
-                toast("Gagal menangkap layar, coba lagi")
-                busy = false
-                return@postDelayed
-            }
-            val bmp = imageToBitmap(img)
-            bubble?.visibility = android.view.View.VISIBLE
-            toast("Membaca & menerjemahkan…")
-            scope.launch {
-                try {
-                    process(bmp)
-                } catch (e: Exception) {
-                    toast("Gagal: ${e.message}")
-                } finally {
-                    busy = false
+        scope.launch {
+            try {
+                val resized = ensureCaptureSize()
+                bubble?.visibility = View.INVISIBLE      // sembunyikan tombol agar tidak ikut di-OCR
+                delay(110)                               // tunggu frame tanpa tombol
+                if (resized) {
+                    var waited = 0
+                    while (latest == null && waited < 1000) { delay(25); waited += 25 }
                 }
+                val img = latest
+                if (img == null) {
+                    toast("Gagal menangkap layar, coba lagi")
+                    return@launch
+                }
+                val bmp = imageToBitmap(img)
+                bubble?.visibility = View.VISIBLE
+                toast("Menerjemahkan…")
+                process(bmp)
+            } catch (e: Exception) {
+                toast("Gagal: ${e.message}")
+            } finally {
+                bubble?.visibility = View.VISIBLE
+                busy = false
             }
-        }, 250)
+        }
     }
 
-    private suspend fun process(bmp: Bitmap) {
+    private fun currentLangs(): Pair<Lang, Lang> {
         val prefs = getSharedPreferences("cfg", Context.MODE_PRIVATE)
         val src = Langs.all[prefs.getInt("src", 1).coerceIn(Langs.all.indices)]
         val dst = Langs.all[prefs.getInt("dst", 0).coerceIn(Langs.all.indices)]
-        if (src.code == dst.code) {
-            toast("Bahasa asal dan tujuan sama")
-            return
-        }
+        return src to dst
+    }
 
-        val recognizer: TextRecognizer = when (src.script) {
+    private fun recognizerFor(script: Script): TextRecognizer = recognizers.getOrPut(script) {
+        when (script) {
             Script.LATIN -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
             Script.CHINESE -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
             Script.JAPANESE -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
             Script.KOREAN -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
         }
-        val result = recognizer.process(InputImage.fromBitmap(bmp, 0)).await()
-        recognizer.close()
+    }
 
-        if (result.textBlocks.isEmpty()) {
+    private suspend fun translatorFor(src: Lang, dst: Lang): Translator = translatorLock.withLock {
+        val key = "${src.code}>${dst.code}"
+        if (key != translatorKey) {
+            translator?.close()
+            translator = Translation.getClient(
+                TranslatorOptions.Builder()
+                    .setSourceLanguage(src.code)
+                    .setTargetLanguage(dst.code)
+                    .build()
+            )
+            translatorKey = key
+            translatorReady = false
+        }
+        val t = translator!!
+        if (!translatorReady) {
+            t.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
+            translatorReady = true
+        }
+        t
+    }
+
+    /** Siapkan OCR & model terjemahan sejak awal agar ketukan pertama sudah cepat. */
+    private fun prewarm() {
+        scope.launch {
+            try {
+                val (src, dst) = currentLangs()
+                recognizerFor(src.script)
+                if (src.code != dst.code) translatorFor(src, dst)
+            } catch (_: Exception) {
+                // abaikan: kalau gagal (mis. belum ada internet), akan dicoba lagi saat ketukan
+            }
+        }
+    }
+
+    private suspend fun process(bmp: Bitmap) {
+        val (src, dst) = currentLangs()
+        if (src.code == dst.code) {
+            toast("Bahasa asal dan tujuan sama")
+            return
+        }
+
+        val result = recognizerFor(src.script).process(InputImage.fromBitmap(bmp, 0)).await()
+        bmp.recycle()
+
+        val blocks = result.textBlocks.filter { it.boundingBox != null && it.text.isNotBlank() }
+        if (blocks.isEmpty()) {
             toast("Tidak ada teks terdeteksi")
             return
         }
 
-        val translator = Translation.getClient(
-            TranslatorOptions.Builder()
-                .setSourceLanguage(src.code)
-                .setTargetLanguage(dst.code)
-                .build()
-        )
-        try {
-            translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
-            val items = ArrayList<Pair<Rect, String>>()
-            for (block in result.textBlocks) {
-                val box = block.boundingBox ?: continue
-                val text = block.text.replace("\n", " ").trim()
-                if (text.isEmpty()) continue
-                items.add(box to translator.translate(text).await())
-            }
-            showOverlay(items)
-        } finally {
-            translator.close()
+        val t = translatorFor(src, dst)
+        // Terjemahkan semua blok secara paralel (lebih cepat daripada satu per satu)
+        val items: List<Pair<Rect, String>> = coroutineScope {
+            blocks.map { b ->
+                async {
+                    b.boundingBox!! to t.translate(b.text.replace("\n", " ").trim()).await()
+                }
+            }.awaitAll()
         }
+        showOverlay(items)
     }
 
     // ---------- Result overlay ----------
@@ -339,9 +441,9 @@ class FloatingService : Service() {
             root.addView(tv, lp)
         }
 
+        // Ukuran overlay = ukuran layar nyata saat ini (portrait maupun landscape)
         val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
+            capW, capH,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -350,9 +452,14 @@ class FloatingService : Service() {
             PixelFormat.TRANSLUCENT
         )
         lp.gravity = Gravity.TOP or Gravity.START
-        if (Build.VERSION.SDK_INT >= 28) {
+        lp.x = 0
+        lp.y = 0
+        if (Build.VERSION.SDK_INT >= 30) {
             lp.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (Build.VERSION.SDK_INT >= 28) {
+            lp.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         wm.addView(root, lp)
         overlay = root
@@ -369,8 +476,12 @@ class FloatingService : Service() {
         bubble?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         bubble = null
         latest?.close()
+        latest = null
         display?.release()
         reader?.close()
+        recognizers.values.forEach { try { it.close() } catch (_: Exception) {} }
+        recognizers.clear()
+        try { translator?.close() } catch (_: Exception) {}
         try { projection?.stop() } catch (_: Exception) {}
         scope.cancel()
         super.onDestroy()
