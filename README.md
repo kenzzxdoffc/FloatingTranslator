@@ -132,16 +132,16 @@ Tap 文  ─►  MediaProjection   (screen capture / tangkap layar)
 ## 📦 Installation / Instalasi
 
 **🇮🇩**
-1. Unduh `app-debug.apk` (lihat [Build with GitHub Actions](#build)).
-2. Buka file APK di HP.
-3. Izinkan **Install dari sumber tidak dikenal** jika diminta.
-4. Buka **Floating Translator**.
+1. Buka halaman [Releases](../../releases/latest).
+2. Di bagian **Assets**, unduh `FloatingTranslator-vX.Y.Z.apk`.
+3. Buka file APK di HP, izinkan *Install dari sumber tidak dikenal* jika diminta.
+4. Buka **Floating Translator** dan ikuti langkah di bagian [Usage](#usage).
 
 **🇬🇧**
-1. Download `app-debug.apk` (see [Build with GitHub Actions](#build)).
-2. Open the APK on your phone.
-3. Allow **Install from unknown sources** if asked.
-4. Open **Floating Translator**.
+1. Go to the [Releases](../../releases/latest) page.
+2. Under **Assets**, download `FloatingTranslator-vX.Y.Z.apk`.
+3. Open the APK on your phone and allow *Install from unknown sources* if asked.
+4. Open **Floating Translator** and follow the steps in [Usage](#usage).
 
 ---
 
