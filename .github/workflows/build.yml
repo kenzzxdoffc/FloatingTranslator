@@ -1,9 +1,13 @@
-name: Build APK
+name: Build & Release APK
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]        # contoh tag: v1.0.0, v1.1.0
   workflow_dispatch:
+
+permissions:
+  contents: write         # dibutuhkan untuk membuat Release
 
 jobs:
   build:
@@ -20,10 +24,32 @@ jobs:
         with:
           gradle-version: 8.9
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Tentukan versi
+        id: ver
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=0.0.${GITHUB_RUN_NUMBER}-dev" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK
+        run: >
+          gradle assembleDebug --no-daemon
+          -PversionName=${{ steps.ver.outputs.name }}
+          -PversionCode=${{ github.run_number }}
+
+      - name: Ganti nama APK
+        run: mv app/build/outputs/apk/debug/app-debug.apk "FloatingTranslator-v${{ steps.ver.outputs.name }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FloatingTranslator-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: FloatingTranslator-apk
+          path: FloatingTranslator-v*.apk
+
+      - name: Buat GitHub Release (hanya saat ada tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: FloatingTranslator-v*.apk
+          generate_release_notes: true
